@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: catalog-service
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8080
+  shutdown: graceful
+
+# Expose /actuator/health/liveness et /readiness pour les sondes Kubernetes
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health

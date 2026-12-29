@@ -2,7 +2,7 @@
 
 Mini-boutique en microservices, projet DevOps de Miage réalisé en binôme.
 
-> État : étape 0 (mise en place). Aucun service n'est encore développé.
+> État : étape 1. `catalog-service` répond, ses fichiers Kubernetes et la CI restent à faire.
 > L'avancement est suivi dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Auteurs
@@ -32,4 +32,19 @@ Docker Desktop doit être lancé.
 minikube start --driver=docker --cpus=4 --memory=8192
 kubectl apply -k k8s/base
 kubectl get namespace shop
+```
+
+## Lancer catalog-service seul
+
+```powershell
+docker run --rm -p 8080:8080 juba02/catalog-service:1
+```
+
+Puis ouvrir <http://localhost:8080/api/products>.
+
+Lancer les tests :
+
+```powershell
+cd catalog-service
+.\gradlew.bat test
 ```
