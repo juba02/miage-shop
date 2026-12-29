@@ -1,0 +1,31 @@
+# MiageShop
+
+Mini-boutique en microservices, projet DevOps de Miage réalisé en binôme.
+
+> État : étape 0 (mise en place). Aucun service n'est encore développé.
+> L'avancement est suivi dans [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Architecture cible
+
+| Service | Rôle | Communication |
+|---|---|---|
+| catalog-service | produits et stock | REST, serveur gRPC, PostgreSQL |
+| order-service | commandes | REST, client gRPC, émetteur Redis, PostgreSQL |
+| delivery-service | livraisons | récepteur Redis |
+| frontend | interface React | REST via la gateway |
+
+Pile : Java 21, Spring Boot 3, Gradle, Docker, Kubernetes (minikube), Istio, Redis, PostgreSQL, GitHub Actions.
+
+## Prérequis
+
+Docker Desktop, minikube, kubectl, Java 21 et Node.js 22.
+
+## Démarrer le cluster
+
+Docker Desktop doit être lancé.
+
+```powershell
+minikube start --driver=docker --cpus=4 --memory=8192
+kubectl apply -k k8s/base
+kubectl get namespace shop
+```

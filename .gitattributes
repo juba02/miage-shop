@@ -1,0 +1,8 @@
+* text=auto
+# Exécutés dans des conteneurs Linux : fins de ligne LF obligatoires
+gradlew text eol=lf
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary

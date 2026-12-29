@@ -1,0 +1,26 @@
+# Java / Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+# Node
+node_modules/
+dist/
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+# Secrets : jamais dans le dépôt (il est public)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*secret.local.yaml
+# Terraform
+.terraform/
+*.tfstate*
+*.tfvars
+# Claude Code (réglages personnels)
+.claude/settings.local.json
