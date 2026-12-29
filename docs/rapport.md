@@ -9,3 +9,25 @@ Dépôt commun, conventions partagées et cluster Kubernetes local avec minikube
 Captures à prendre :
 - [ ] `kubectl get nodes` : nœud `minikube` à l'état `Ready`
 - [ ] `kubectl get namespace shop`
+
+## Étape 1 : un premier service (palier 10)
+
+`catalog-service` expose le catalogue en REST avec Spring Boot 3 et Java 21. Les produits sont en mémoire ; PostgreSQL les remplacera à l'étape 5.
+
+| Requête | Réponse |
+|---|---|
+| `GET /api/products` | 200, liste des produits |
+| `GET /api/products/{id}` | 200, ou 404 si le produit n'existe pas |
+| `GET /actuator/health/liveness` et `/readiness` | 200, pour les sondes Kubernetes |
+
+Le Dockerfile a deux étapes : la première compile avec le JDK, la seconde ne garde que le JRE et le jar. L'image finale ne contient ni Gradle ni le code source, et le processus tourne avec un utilisateur non-root (uid 10001).
+
+L'image est publiée sur Docker Hub : `juba02/catalog-service:1`.
+
+Reste à faire : Deployment et Service Kubernetes, CI (build et tests).
+
+Captures à prendre :
+- [ ] `docker images juba02/catalog-service`
+- [ ] page de l'image sur Docker Hub
+- [ ] JSON de `/api/products` dans le navigateur
+- [ ] `kubectl get deploy,pods,svc -n shop` (après les fichiers Kubernetes)
