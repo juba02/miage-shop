@@ -11,7 +11,7 @@ Lues par les sessions Claude des deux membres du binôme.
 - Java 21, Spring Boot 3, Gradle (wrapper commité). Package racine : `fr.miage.shop`.
 - Front : React + Vite, servi par nginx.
 - Dockerfile multi-étapes, image finale JRE, utilisateur non-root.
-- Images : `<compte-dockerhub>/<service>:<version>`, jamais `latest`.
+- Images : `juba02/<service>:<version>` sur Docker Hub, jamais `latest`.
 - Kubernetes : tout dans le namespace `shop`, manifests assemblés avec Kustomize.
 - Code en anglais, documentation et commits en français.
 
@@ -28,7 +28,7 @@ Liste Redis : `events:orders` (RPUSH côté émetteur, LPOP côté récepteur).
 Champs communs : `eventId`, `type`, `version`, `occurredAt`, `payload`.
 
 ## Sécurité
-- Dépôt public : aucun mot de passe, jeton ou clé réelle. La CI lit les secrets GitHub.
+- Dépôt destiné à être public : aucun mot de passe, jeton ou clé réelle. La CI lit les secrets GitHub.
 - Claude ne saisit ni mot de passe ni jeton : connexions et 2FA sont faites par les membres.
 
 ## Une étape est finie quand
