@@ -5,6 +5,10 @@ Mini-boutique en microservices, projet DevOps de Miage réalisé en binôme.
 > État : étape 0 (mise en place). Aucun service n'est encore développé.
 > L'avancement est suivi dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Auteurs
+
+Projet réalisé en binôme par [juba02](https://github.com/juba02) et [Rose-ytv](https://github.com/Rose-ytv).
+
 ## Architecture cible
 
 | Service | Rôle | Communication |
