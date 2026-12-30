@@ -12,7 +12,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import fr.miage.shop.catalog.grpc.CatalogStockGrpc;
 import fr.miage.shop.catalog.grpc.ReserveStockReply;
@@ -23,13 +27,20 @@ import io.grpc.ManagedChannel;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 
-/** Appelle le vrai serveur gRPC à travers le réseau local. */
+/** Appelle le vrai serveur gRPC, avec un vrai PostgreSQL dans Docker. */
 @SpringBootTest(properties = "grpc.server.port=0")
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+@Testcontainers
 class CatalogStockGrpcTest {
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine");
 
     @Autowired
     private GrpcServer server;
+
+    @Autowired
+    private JdbcClient jdbc;
 
     @Autowired
     private ProductRepository repository;
@@ -39,6 +50,7 @@ class CatalogStockGrpcTest {
 
     @BeforeEach
     void connect() {
+        jdbc.sql("UPDATE product SET stock = 25 WHERE id = 1").update();
         channel = Grpc.newChannelBuilder("localhost:" + server.port(), InsecureChannelCredentials.create()).build();
         catalog = CatalogStockGrpc.newBlockingStub(channel);
     }

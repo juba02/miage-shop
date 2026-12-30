@@ -10,6 +10,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
+/** Utilise la base H2 en mémoire, comme le service lancé seul. */
 @SpringBootTest(properties = "grpc.server.port=0")
 @AutoConfigureMockMvc
 class ProductApiTest {

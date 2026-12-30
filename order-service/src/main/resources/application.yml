@@ -4,6 +4,17 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  datasource:
+    # Sans DB_URL : base H2 en mémoire, pratique pour lancer le service seul
+    url: ${DB_URL:jdbc:h2:mem:orders;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+    hikari:
+      connection-timeout: 3000
+      maximum-pool-size: 5
+  flyway:
+    # Attend PostgreSQL s'il démarre après le service
+    connect-retries: 5
   data:
     redis:
       # redis:6379 dans Kubernetes
@@ -21,6 +32,10 @@ management:
     health:
       probes:
         enabled: true
+      group:
+        # Base injoignable : le pod ne reçoit plus de requêtes
+        readiness:
+          include: readinessState,db
   endpoints:
     web:
       exposure:
