@@ -57,7 +57,55 @@ L'API répond dans le navigateur en passant par le Service :
 
 ![Réponse JSON de /api/products](captures/etape-1-navigateur.png)
 
-Reste à faire : CI (build et tests).
+### Intégration continue
+
+`.github/workflows/ci.yml` s'exécute à chaque pull request et à chaque arrivée sur `main` :
+
+| Tâche | Ce qu'elle vérifie |
+|---|---|
+| `catalog-service` | le code compile, les tests passent, l'image Docker se construit |
+| `manifests` | les fichiers Kubernetes s'assemblent sans erreur |
+
+Le workflow n'a que le droit de lire le dépôt et n'utilise aucun secret.
 
 Capture à prendre :
-- [ ] CI verte sur GitHub
+- [ ] CI verte sur GitHub (`etape-1-ci.png`)
+
+## Étape 2 : une porte d'entrée unique (palier 12)
+
+Le Service du catalogue passe de NodePort à ClusterIP : il n'est plus joignable directement de l'extérieur. Toutes les requêtes entrent par une gateway, qui choisit le service selon le chemin. Les prochains services s'ajouteront derrière la même adresse.
+
+```mermaid
+flowchart LR
+  N[Navigateur] --> I[Ingress NGINX]
+  N --> G[Gateway Istio]
+  I -->|/api/products| S[Service catalog-service]
+  G -->|/api/products| S
+  S --> P[Pod]
+```
+
+Les deux solutions ont été mises en place l'une après l'autre :
+
+| | Ingress NGINX | Gateway Istio |
+|---|---|---|
+| Fichiers | `k8s/ingress/` | `k8s/istio/` |
+| Port ouvert | par le contrôleur | par l'objet `Gateway` |
+| Routes | dans l'objet `Ingress` | dans l'objet `VirtualService` |
+| Au-delà des routes | peu de choses en standard | mTLS, répartition par version, droits d'accès |
+
+La suite du projet utilise Istio : la même brique servira à chiffrer les échanges entre services à l'étape 6. L'Ingress reste dans le dépôt pour la comparaison.
+
+Résultats obtenus sur minikube, identiques par les deux portes :
+
+| Requête | Réponse |
+|---|---|
+| `/api/products` et `/api/products/1` | 200 |
+| `/api/products/999` | 404, produit inconnu |
+| `/autre` | 404, aucune route |
+| `/actuator/health` | 404, les sondes ne sont pas exposées |
+| `/api/products` sans aucun pod | 503, puis 200 quand le pod est revenu |
+
+Captures à prendre :
+- [ ] pods et services d'Istio (`etape-2-istio.png`)
+- [ ] réponse par la gateway Istio (`etape-2-gateway.png`)
+- [ ] réponse par l'Ingress NGINX (`etape-2-ingress.png`)

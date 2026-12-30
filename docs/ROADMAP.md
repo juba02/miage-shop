@@ -5,8 +5,8 @@ Rendu : **dimanche 17 janvier 2027**. Calendrier recalé le 29 décembre 2026.
 | Étape | Palier | Dates | Contenu | État |
 |---|---|---|---|---|
 | 0 | - | 29 déc. | Dépôt, règles communes, minikube | fait |
-| 1 | 10 | 30 → 31 déc. | catalog-service, Dockerfile, Docker Hub, Deployment + Service, CI | en cours : service, image et Kubernetes faits, CI à faire |
-| 2 | 12 | 1 → 2 janv. | Ingress NGINX puis gateway Istio | à faire |
+| 1 | 10 | 30 → 31 déc. | catalog-service, Dockerfile, Docker Hub, Deployment + Service, CI | fait, exécution de la CI sur GitHub à confirmer |
+| 2 | 12 | 1 → 2 janv. | Ingress NGINX puis gateway Istio | fait, à relire |
 | 3 | 14 | 3 → 5 janv. | order-service, REST puis gRPC ; début du front | à faire |
 | 4 | 15 | 6 → 7 janv. | Redis, événements, delivery-service | à faire |
 | 5 | 16 | 8 → 9 janv. | H2 puis PostgreSQL, PV/PVC, images sur volume | à faire |
@@ -16,7 +16,10 @@ Rendu : **dimanche 17 janvier 2027**. Calendrier recalé le 29 décembre 2026.
 
 En cas de retard, sacrifier l'étape 7 (bonus) avant l'étape 6.
 
-## Répartition proposée
+## Répartition
+Mise à jour le 30 décembre : juba02 avance sur les étapes 2 à 5, Rose-ytv reprend ensuite le projet.
+
+Répartition proposée au départ :
 - Membre A : catalog-service, gRPC serveur, base de données, cloud
 - Membre B : order-service, Redis, delivery-service, front
 - Ensemble : gateway, sécurité, rapport
