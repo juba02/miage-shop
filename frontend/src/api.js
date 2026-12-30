@@ -24,3 +24,11 @@ export const addItem = (orderId, productId, quantity) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ productId, quantity }),
   })
+export const setAddress = (orderId, address) =>
+  request(`/api/orders/${orderId}/address`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ address }),
+  })
+export const pay = (orderId) => request(`/api/orders/${orderId}/payment`, { method: 'POST' })
+export const getDelivery = (orderId) => request(`/api/deliveries/${orderId}`)

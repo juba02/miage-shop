@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { addItem, createOrder, getOrder, getProducts } from './api.js'
+import { addItem, createOrder, getDelivery, getOrder, getProducts, pay, setAddress } from './api.js'
 
 const ORDER_KEY = 'miageshop.orderId'
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
@@ -47,6 +47,12 @@ export default function App() {
     }
   }
 
+  function handleNewOrder() {
+    localStorage.removeItem(ORDER_KEY)
+    setOrder(null)
+    setError(null)
+  }
+
   return (
     <>
       <header className="top">
@@ -71,7 +77,7 @@ export default function App() {
                 </p>
                 <button
                   type="button"
-                  disabled={product.stock === 0 || pendingId !== null}
+                  disabled={product.stock === 0 || pendingId !== null || order?.paid}
                   onClick={() => handleAdd(product)}
                   aria-label={`Ajouter ${product.name} à la commande`}
                 >
@@ -82,13 +88,13 @@ export default function App() {
           </ul>
         </section>
 
-        <OrderSummary order={order} />
+        <OrderSummary order={order} onChange={setOrder} onNewOrder={handleNewOrder} onError={setError} />
       </main>
     </>
   )
 }
 
-function OrderSummary({ order }) {
+function OrderSummary({ order, onChange, onNewOrder, onError }) {
   return (
     <aside aria-labelledby="order-title">
       <h2 id="order-title">Votre commande</h2>
@@ -108,8 +114,78 @@ function OrderSummary({ order }) {
             <span>Total</span>
             <span>{euros.format(order.total)}</span>
           </p>
+          {order.paid ? (
+            <>
+              <DeliveryStatus orderId={order.id} />
+              <button type="button" onClick={onNewOrder}>Nouvelle commande</button>
+            </>
+          ) : (
+            <Checkout order={order} onChange={onChange} onError={onError} />
+          )}
         </>
       )}
     </aside>
+  )
+}
+
+function Checkout({ order, onChange, onError }) {
+  const [address, setAddressText] = useState(order.deliveryAddress ?? '')
+  const [busy, setBusy] = useState(false)
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setBusy(true)
+    onError(null)
+    try {
+      await setAddress(order.id, address)
+      onChange(await pay(order.id))
+    } catch (e) {
+      onError(e.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <label htmlFor="address">Adresse de livraison</label>
+      <textarea
+        id="address"
+        rows="2"
+        required
+        maxLength="200"
+        autoComplete="street-address"
+        value={address}
+        onChange={(e) => setAddressText(e.target.value)}
+      />
+      <button type="submit" disabled={busy}>
+        {busy ? 'Paiement…' : `Payer ${euros.format(order.total)}`}
+      </button>
+      <p className="hint">Paiement simulé, aucune carte n'est demandée.</p>
+    </form>
+  )
+}
+
+function DeliveryStatus({ orderId }) {
+  const [delivery, setDelivery] = useState(null)
+  const ready = delivery?.status === 'PREPARING'
+
+  // La livraison arrive par événement, un peu après le paiement
+  useEffect(() => {
+    if (ready) return undefined
+    const load = () => getDelivery(orderId).then(setDelivery).catch(() => {})
+    load()
+    const timer = setInterval(load, 2000)
+    return () => clearInterval(timer)
+  }, [orderId, ready])
+
+  return (
+    <div className="delivery" role="status">
+      <p>Commande payée.</p>
+      {ready ? (
+        <p>Colis en préparation pour : {delivery.address}</p>
+      ) : (
+        <p>Transmission à la livraison…</p>
+      )}
+    </div>
   )
 }
