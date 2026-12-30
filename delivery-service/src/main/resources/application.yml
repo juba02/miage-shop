@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: delivery-service
+  mvc:
+    problemdetails:
+      enabled: true
+  data:
+    redis:
+      # redis:6379 dans Kubernetes
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 5s
+
+server:
+  port: 8080
+  shutdown: graceful
+
+# Expose /actuator/health/liveness et /readiness pour les sondes Kubernetes
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+events:
+  key: events:orders
