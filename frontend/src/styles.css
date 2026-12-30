@@ -1,0 +1,75 @@
+:root {
+  --ink: #16302b;
+  --muted: #56706a;
+  --paper: #f4f7f5;
+  --card: #ffffff;
+  --line: #d3ded9;
+  --accent: #0b6e4f;
+  --alert: #9c2f1f;
+  font-family: system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.5; }
+h1, h2, h3, p { margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+
+.top { background: var(--ink); color: #fff; padding: 1.75rem clamp(1rem, 5vw, 4rem); }
+.top h1 { font-size: 1.9rem; letter-spacing: -0.02em; }
+
+.error {
+  margin: 1rem clamp(1rem, 5vw, 4rem) 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--alert);
+  border-radius: 6px;
+  color: var(--alert);
+  background: #fff;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 2.5rem;
+  align-items: start;
+  padding: 2rem clamp(1rem, 5vw, 4rem);
+}
+h2 { font-size: 1.2rem; margin-bottom: 1rem; }
+
+.products { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; }
+.products li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.products h3 { font-size: 1.05rem; }
+.price { margin-top: auto; padding-top: 0.75rem; font-size: 1.25rem; font-weight: 650; }
+.stock { color: var(--muted); font-size: 0.9rem; }
+
+button {
+  margin-top: 0.5rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: #095a41; }
+button:focus-visible { outline: 3px solid #e0a526; outline-offset: 2px; }
+button:disabled { background: #e3eae7; color: var(--muted); cursor: not-allowed; }
+
+aside { padding: 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.lines li, .total { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; }
+.total { margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--line); font-weight: 650; }
+
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+}
