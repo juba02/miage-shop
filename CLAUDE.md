@@ -23,7 +23,7 @@ Lues par les sessions Claude des deux membres du binôme.
 | delivery-service | 8080 | - | `/api/deliveries` |
 | frontend | 8080 | - | `/` |
 
-Liste Redis : `events:orders` (RPUSH côté émetteur, LPOP côté récepteur).
+Liste Redis : `events:orders` (RPUSH côté émetteur ; côté récepteur, BLMOVE vers `events:orders:processing`, puis suppression après traitement).
 Événements : `OrderCreated`, `ProductAdded`, `DeliveryAddressSet`, `OrderPaid`.
 Champs communs : `eventId`, `type`, `version`, `occurredAt`, `payload`.
 

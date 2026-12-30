@@ -9,7 +9,7 @@ Rendu : **dimanche 17 janvier 2027**. Calendrier recalé le 29 décembre 2026.
 | 2 | 12 | 1 → 2 janv. | Ingress NGINX puis gateway Istio | fait, à relire |
 | 3 | 14 | 3 → 5 janv. | order-service, REST puis gRPC ; début du front | fait, à relire |
 | 4 | 15 | 6 → 7 janv. | Redis, événements, delivery-service | fait, à relire |
-| 5 | 16 | 8 → 9 janv. | H2 puis PostgreSQL, PV/PVC, images sur volume | à faire |
+| 5 | 16 | 8 → 9 janv. | H2 puis PostgreSQL, PV/PVC, images sur volume | PostgreSQL et volumes faits, à relire ; images des produits à faire |
 | 6 | 18 | 10 → 12 janv. | RBAC, mTLS, NetworkPolicy, Trivy | à faire |
 | 7 | 20 | 13 → 14 janv. | GKE (bonus) | à faire |
 | 8 | rendu | 15 → 17 janv. | Rapport, captures, mail | à faire |

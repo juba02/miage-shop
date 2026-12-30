@@ -208,3 +208,49 @@ Captures à prendre :
 - [ ] les pods, dont Redis et `delivery-service` (`etape-4-kubernetes.png`)
 - [ ] une commande payée dans la boutique (`etape-4-paiement.png`)
 - [ ] les événements en attente dans Redis (`etape-4-redis.png`)
+
+## Étape 5 : des données conservées (palier 16)
+
+Les données quittent la mémoire des pods pour une base PostgreSQL, dont les fichiers sont sur un volume.
+
+```mermaid
+flowchart LR
+  C[catalog-service] --> P[(PostgreSQL)]
+  O[order-service] --> P
+  D[delivery-service] --> P
+  P --> V1[PVC postgres-data]
+  R[(Redis)] --> V2[PVC redis-data]
+  V1 --> PV1[PersistentVolume]
+  V2 --> PV2[PersistentVolume]
+```
+
+- **PersistentVolumeClaim** : le pod demande de la place. minikube crée le PersistentVolume correspondant. Le volume survit au pod.
+- **Une base par service** : chaque service a sa base, son utilisateur et son mot de passe. Un essai de connexion du catalogue à la base des commandes est refusé.
+- **Mots de passe** : tirés au hasard par `scripts/create-db-secret.ps1` et gardés dans un Secret Kubernetes, jamais dans le dépôt.
+- **Tables** : créées et versionnées par Flyway au démarrage du service.
+- **H2 ou PostgreSQL** : lancé seul, un service utilise une base H2 en mémoire. Dans Kubernetes, la variable `DB_URL` lui indique PostgreSQL. Le code est le même.
+
+### Ce que la base corrige
+
+| Limite des étapes 3 et 4 | Solution |
+|---|---|
+| données perdues avec le pod | PostgreSQL sur un volume |
+| un seul pod possible par service | stock vérifié et retiré dans une seule requête SQL, commande verrouillée pendant sa modification |
+| événements en attente perdus avec le pod | enregistrés dans la même transaction que la commande, table `outbox` |
+| événement perdu si la livraison s'arrête en plein traitement | déplacé dans `events:orders:processing`, puis supprimé une fois enregistré |
+
+### Tests sur minikube
+
+| Test | Résultat |
+|---|---|
+| suppression de tous les pods après une commande | stock, commande et livraison identiques au retour |
+| 2 pods par service, 40 ajouts en parallèle pour 23 articles | 23 acceptés, 17 refusés, stock à 0 |
+| PostgreSQL arrêté | réponse 503, les services sont retirés du trafic sans redémarrer, puis reprennent seuls |
+
+Limites connues : PostgreSQL et Redis n'ont qu'un seul pod. Si le catalogue répond après le délai de 5 s, le stock est retiré sans que la ligne soit ajoutée.
+
+Reste à faire : images des produits sur un volume.
+
+Captures à prendre :
+- [ ] volumes et demandes de volume (`etape-5-volumes.png`)
+- [ ] une commande retrouvée après suppression des pods (`etape-5-persistance.png`)
