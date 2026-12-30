@@ -6,4 +6,5 @@ resources:
   - order-service.yaml
   - delivery-service.yaml
   - redis.yaml
+  - postgres.yaml
   - frontend.yaml

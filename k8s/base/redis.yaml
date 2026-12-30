@@ -8,6 +8,9 @@ metadata:
     app: redis
 spec:
   replicas: 1
+  # Le volume n'accepte qu'un seul Redis : arrêter l'ancien pod avant de lancer le nouveau
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: redis
@@ -19,11 +22,12 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 999
+        fsGroup: 1000
       containers:
         - name: redis
           image: redis:8.2-alpine
-          # Sans sauvegarde sur disque : ajoutée avec les volumes à l'étape 5
-          args: ["--save", "", "--appendonly", "no"]
+          # Écrit chaque événement sur le volume (au plus une seconde perdue)
+          args: ["--save", "", "--appendonly", "yes", "--dir", "/data"]
           ports:
             - name: redis
               containerPort: 6379
@@ -36,6 +40,9 @@ spec:
               command: ["redis-cli", "ping"]
             periodSeconds: 10
             failureThreshold: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
           resources:
             requests:
               cpu: 50m
@@ -47,6 +54,21 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: redis-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+  namespace: shop
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 256Mi
 ---
 apiVersion: v1
 kind: Service

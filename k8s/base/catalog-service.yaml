@@ -19,26 +19,37 @@ spec:
         runAsNonRoot: true
       containers:
         - name: catalog-service
-          image: juba02/catalog-service:2
+          image: juba02/catalog-service:3
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
             - name: grpc
               containerPort: 9090
-          # Laisse jusqu'à 60 s à Java pour démarrer avant les deux autres sondes
+          env:
+            - name: DB_URL
+              value: jdbc:postgresql://postgres:5432/catalog
+            - name: DB_USER
+              value: catalog
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-passwords
+                  key: catalog
+          # Laisse jusqu'à 2 min à Java et à la base pour démarrer avant les deux autres sondes
           startupProbe:
             httpGet:
               path: /actuator/health/liveness
               port: http
             periodSeconds: 2
-            failureThreshold: 30
+            failureThreshold: 60
           # Échec : le pod ne reçoit plus de trafic
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
               port: http
             periodSeconds: 5
+            timeoutSeconds: 4
           # Échec répété : le conteneur est redémarré
           livenessProbe:
             httpGet:
