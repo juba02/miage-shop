@@ -1,0 +1,23 @@
+# Répartit les requêtes de la gateway entre les services selon le chemin
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: shop
+  namespace: shop
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - shop-gateway
+  http:
+    - name: products
+      match:
+        - uri:
+            exact: /api/products
+        - uri:
+            prefix: /api/products/
+      route:
+        - destination:
+            host: catalog-service
+            port:
+              number: 8080
