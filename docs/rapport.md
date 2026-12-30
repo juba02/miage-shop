@@ -106,10 +106,15 @@ Résultats obtenus sur minikube, identiques par les deux portes :
 | `/actuator/health` | 404, les sondes ne sont pas exposées |
 | `/api/products` sans aucun pod | 503, puis 200 quand le pod est revenu |
 
-Captures à prendre :
-- [ ] pods et services d'Istio (`etape-2-istio.png`)
-- [ ] réponse par la gateway Istio (`etape-2-gateway.png`)
-- [ ] réponse par l'Ingress NGINX (`etape-2-ingress.png`)
+Istio en fonctionnement. L'adresse externe reste `<pending>` : minikube n'a pas de répartiteur de charge, l'accès passe par `port-forward`.
+
+![Pods et services d'Istio](captures/etape-2-istio.png)
+
+La même requête par la gateway Istio (port 8080), puis par l'Ingress NGINX (port 8081) :
+
+![Produits obtenus par la gateway Istio](captures/etape-2-gateway.png)
+
+![Produits obtenus par l'Ingress NGINX](captures/etape-2-ingress.png)
 
 ## Étape 3 : un second service, relié par gRPC (palier 14)
 
@@ -158,10 +163,13 @@ Limites connues à ce stade : les données sont en mémoire et disparaissent ave
 
 Le front est une application React servie par nginx, derrière la même gateway. Il affiche les produits, leur stock et la commande en cours.
 
-Captures à prendre :
-- [ ] les trois services dans Kubernetes (`etape-3-kubernetes.png`)
-- [ ] la boutique avec une commande en cours (`etape-3-boutique.png`)
-- [ ] le refus d'un produit épuisé en 409 (`etape-3-stock.png`)
+La boutique avec une commande en cours. Le bouton du produit épuisé est désactivé :
+
+![Boutique avec une commande en cours](captures/etape-3-boutique.png)
+
+Le stock est aussi contrôlé côté serveur. Un appel direct à l'API pour un produit épuisé est refusé en 409 :
+
+![Refus d'un produit épuisé](captures/etape-3-stock.png)
 
 ## Étape 4 : des événements entre services (palier 15)
 
@@ -204,10 +212,15 @@ Le résultat est visible sur `GET /api/deliveries/{orderId}`. Le paiement est si
 
 Limites connues à ce stade : la file interne, les livraisons et Redis sont en mémoire (étape 5). Avec `LPOP`, un événement est perdu si `delivery-service` s'arrête brutalement pendant son traitement.
 
-Captures à prendre :
-- [ ] les pods, dont Redis et `delivery-service` (`etape-4-kubernetes.png`)
-- [ ] une commande payée dans la boutique (`etape-4-paiement.png`)
-- [ ] les événements en attente dans Redis (`etape-4-redis.png`)
+### En images
+
+Une commande payée, reçue par la livraison (adresse fictive) :
+
+![Commande payée et colis en préparation](captures/etape-4-paiement.png)
+
+`delivery-service` arrêté, les quatre événements d'une commande attendent dans Redis, dans l'ordre :
+
+![Événements en attente dans Redis](captures/etape-4-redis.png)
 
 ## Étape 5 : des données conservées (palier 16)
 
@@ -251,6 +264,16 @@ Limites connues : PostgreSQL et Redis n'ont qu'un seul pod. Si le catalogue rép
 
 Reste à faire : images des produits sur un volume.
 
-Captures à prendre :
-- [ ] volumes et demandes de volume (`etape-5-volumes.png`)
-- [ ] une commande retrouvée après suppression des pods (`etape-5-persistance.png`)
+### En images
+
+Tous les services de la boutique, avec PostgreSQL et Redis :
+
+![Deployments, pods et Services du namespace shop](captures/etape-5-kubernetes.png)
+
+Les deux demandes de volume et les volumes créés par minikube :
+
+![PersistentVolumeClaims et PersistentVolumes](captures/etape-5-volumes.png)
+
+Les commandes payées sont identiques avant et après la suppression de tous les pods :
+
+![Commandes conservées après suppression des pods](captures/etape-5-persistance.png)
