@@ -13,17 +13,12 @@ public class OrderRepository {
 
     private final Map<UUID, Order> orders = new ConcurrentHashMap<>();
 
-    public Order create() {
-        Order order = Order.empty();
+    public Order save(Order order) {
         orders.put(order.id(), order);
         return order;
     }
 
     public Optional<Order> findById(UUID id) {
         return Optional.ofNullable(orders.get(id));
-    }
-
-    public Order addLine(UUID id, OrderLine line) {
-        return orders.computeIfPresent(id, (key, order) -> order.withLine(line));
     }
 }

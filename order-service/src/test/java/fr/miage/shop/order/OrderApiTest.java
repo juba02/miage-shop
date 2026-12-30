@@ -1,12 +1,15 @@
 package fr.miage.shop.order;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterAll;
@@ -14,11 +17,16 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -31,8 +39,9 @@ import io.grpc.Server;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 
-/** Teste l'API avec un faux catalogue qui répond en vrai gRPC. */
+/** Teste l'API avec un faux catalogue qui répond en vrai gRPC et un vrai Redis dans Docker. */
 @SpringBootTest
+@Testcontainers
 @AutoConfigureMockMvc
 class OrderApiTest {
 
@@ -43,8 +52,15 @@ class OrderApiTest {
 
     private static final Server CATALOG = startFakeCatalog();
 
+    @Container
+    @ServiceConnection(name = "redis")
+    static final RedisContainer REDIS = new RedisContainer();
+
     @Autowired
     private MockMvc mvc;
+
+    @Autowired
+    private StringRedisTemplate redis;
 
     @DynamicPropertySource
     static void catalogAddress(DynamicPropertyRegistry registry) {
@@ -120,6 +136,51 @@ class OrderApiTest {
     void exposesKubernetesProbes() throws Exception {
         mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
         mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
+    }
+
+    @Test
+    void paysAnOrderThenLocksIt() throws Exception {
+        String id = createOrder();
+        String url = "/api/orders/" + id;
+
+        mvc.perform(post(url + "/payment")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("La commande est vide"));
+        addItem(id, SWEAT, 1).andExpect(status().isOk());
+        mvc.perform(post(url + "/payment")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Il manque l'adresse de livraison"));
+        setAddress(id, "").andExpect(status().isBadRequest());
+        setAddress(id, "1 rue du Test, Orsay").andExpect(status().isOk());
+        mvc.perform(post(url + "/payment")).andExpect(status().isOk()).andExpect(jsonPath("$.paid").value(true));
+
+        mvc.perform(post(url + "/payment")).andExpect(status().isConflict());
+        setAddress(id, "2 rue du Test, Orsay").andExpect(status().isConflict());
+        addItem(id, SWEAT, 1).andExpect(status().isConflict());
+    }
+
+    @Test
+    void publishesEventsInOrder() throws Exception {
+        String id = createOrder();
+        addItem(id, SWEAT, 2);
+        setAddress(id, "1 rue du Test, Orsay");
+        mvc.perform(post("/api/orders/" + id + "/payment"));
+
+        List<String> events = List.of();
+        for (int i = 0; i < 50 && events.size() < 4; i++) {
+            Thread.sleep(100);
+            events = redis.opsForList().range("events:orders", 0, -1).stream()
+                    .filter(event -> event.contains(id)).toList();
+        }
+
+        assertThat(events).extracting(event -> JsonPath.<String>read(event, "$.type"))
+                .containsExactly("OrderCreated", "ProductAdded", "DeliveryAddressSet", "OrderPaid");
+        assertThat(JsonPath.<Integer>read(events.get(1), "$.payload.quantity")).isEqualTo(2);
+        assertThat(JsonPath.<String>read(events.get(0), "$.occurredAt")).endsWith("Z");
+    }
+
+    private ResultActions setAddress(String orderId, String address) throws Exception {
+        return mvc.perform(put("/api/orders/" + orderId + "/address")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"address\": \"%s\"}".formatted(address)));
     }
 
     private String createOrder() throws Exception {
