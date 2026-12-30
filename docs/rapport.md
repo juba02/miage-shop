@@ -6,9 +6,13 @@ Complété à chaque étape. Captures dans `docs/captures/`, nommées `etape-N-s
 
 Dépôt commun, conventions partagées et cluster Kubernetes local avec minikube.
 
-Captures à prendre :
-- [ ] `kubectl get nodes` : nœud `minikube` à l'état `Ready`
-- [ ] `kubectl get namespace shop`
+Le nœud `minikube` est prêt :
+
+![Nœud minikube à l'état Ready](captures/etape-0-noeud.png)
+
+Le namespace `shop` regroupe tous les objets du projet :
+
+![Namespace shop actif](captures/etape-0-namespace.png)
 
 ## Étape 1 : un premier service (palier 10)
 
@@ -22,7 +26,13 @@ Captures à prendre :
 
 Le Dockerfile a deux étapes : la première compile avec le JDK, la seconde ne garde que le JRE et le jar. L'image finale ne contient ni Gradle ni le code source, et le processus tourne avec un utilisateur non-root (uid 10001).
 
-L'image est publiée sur Docker Hub : `juba02/catalog-service:1`.
+L'image construite en local occupe 502 Mo sur le disque, pour 137 Mo de contenu compressé :
+
+![Image catalog-service en local](captures/etape-1-image-locale.png)
+
+Elle est publiée sur Docker Hub sous le nom `juba02/catalog-service:1` :
+
+![Image catalog-service sur Docker Hub](captures/etape-1-docker-hub.png)
 
 ### Déploiement sur Kubernetes
 
@@ -39,11 +49,15 @@ L'image est publiée sur Docker Hub : `juba02/catalog-service:1`.
 
 Le conteneur est limité à 512 Mi de mémoire et 1 CPU. Il tourne sans root, sans capacités Linux et sans élévation de privilèges.
 
+Le Deployment, son pod et le Service en fonctionnement :
+
+![Deployment, pod et Service dans le namespace shop](captures/etape-1-kubernetes.png)
+
+L'API répond dans le navigateur en passant par le Service :
+
+![Réponse JSON de /api/products](captures/etape-1-navigateur.png)
+
 Reste à faire : CI (build et tests).
 
-Captures à prendre :
-- [ ] `docker images juba02/catalog-service`
-- [ ] page de l'image sur Docker Hub
-- [ ] JSON de `/api/products` dans le navigateur
-- [ ] `kubectl get deploy,pods,svc -n shop`
+Capture à prendre :
 - [ ] CI verte sur GitHub
