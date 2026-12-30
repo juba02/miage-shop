@@ -2,7 +2,7 @@
 
 Mini-boutique en microservices, projet DevOps de Miage réalisé en binôme.
 
-> État : étape 2. `catalog-service` est déployé sur Kubernetes et accessible par une gateway Istio.
+> État : étape 3. Le front, `catalog-service` et `order-service` tournent sur Kubernetes derrière une gateway Istio.
 > L'avancement est suivi dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Auteurs
@@ -32,9 +32,11 @@ Docker Desktop doit être lancé.
 minikube start --driver=docker --cpus=4 --memory=8192
 kubectl apply -k k8s/base
 kubectl -n shop rollout status deployment/catalog-service
+kubectl -n shop rollout status deployment/order-service
+kubectl -n shop rollout status deployment/frontend
 ```
 
-Le service n'est joignable que dans le cluster. L'accès depuis le PC passe par l'une des deux portes d'entrée ci-dessous.
+Les services ne sont joignables que dans le cluster. L'accès depuis le PC passe par l'une des deux portes d'entrée ci-dessous.
 
 ### Gateway Istio
 
@@ -56,7 +58,7 @@ kubectl apply -k k8s/istio
 kubectl -n istio-system port-forward service/istio-ingressgateway 8080:80
 ```
 
-Laisser la dernière commande ouverte et aller sur <http://localhost:8080/api/products>.
+Laisser la dernière commande ouverte et aller sur <http://localhost:8080>. Les API sont sous `/api/products` et `/api/orders`.
 
 ### Ingress NGINX
 
@@ -67,12 +69,12 @@ kubectl apply -k k8s/ingress
 kubectl -n ingress-nginx port-forward service/ingress-nginx-controller 8081:80
 ```
 
-Laisser la dernière commande ouverte et aller sur <http://localhost:8081/api/products>.
+Laisser la dernière commande ouverte et aller sur <http://localhost:8081>.
 
 ## Lancer catalog-service seul
 
 ```powershell
-docker run --rm -p 8080:8080 juba02/catalog-service:1
+docker run --rm -p 8080:8080 juba02/catalog-service:2
 ```
 
 Puis ouvrir <http://localhost:8080/api/products>.
@@ -82,4 +84,16 @@ Lancer les tests :
 ```powershell
 cd catalog-service
 .\gradlew.bat test
+```
+
+La même commande fonctionne dans `order-service`.
+
+## Développer le front
+
+Avec la gateway ouverte sur le port 8080 :
+
+```powershell
+cd frontend
+npm install
+npm run dev
 ```

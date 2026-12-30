@@ -7,7 +7,7 @@ Rendu : **dimanche 17 janvier 2027**. Calendrier recalé le 29 décembre 2026.
 | 0 | - | 29 déc. | Dépôt, règles communes, minikube | fait |
 | 1 | 10 | 30 → 31 déc. | catalog-service, Dockerfile, Docker Hub, Deployment + Service, CI | fait, exécution de la CI sur GitHub à confirmer |
 | 2 | 12 | 1 → 2 janv. | Ingress NGINX puis gateway Istio | fait, à relire |
-| 3 | 14 | 3 → 5 janv. | order-service, REST puis gRPC ; début du front | à faire |
+| 3 | 14 | 3 → 5 janv. | order-service, REST puis gRPC ; début du front | fait, à relire |
 | 4 | 15 | 6 → 7 janv. | Redis, événements, delivery-service | à faire |
 | 5 | 16 | 8 → 9 janv. | H2 puis PostgreSQL, PV/PVC, images sur volume | à faire |
 | 6 | 18 | 10 → 12 janv. | RBAC, mTLS, NetworkPolicy, Trivy | à faire |

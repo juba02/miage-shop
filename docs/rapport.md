@@ -63,8 +63,9 @@ L'API répond dans le navigateur en passant par le Service :
 
 | Tâche | Ce qu'elle vérifie |
 |---|---|
-| `catalog-service` | le code compile, les tests passent, l'image Docker se construit |
-| `manifests` | les fichiers Kubernetes s'assemblent sans erreur |
+| `catalog-service`, `order-service` | le code compile, les tests passent, l'image Docker se construit |
+| `frontend` | le front compile et son image se construit |
+| `manifests` | les fichiers Kubernetes s'assemblent, le contrat gRPC est le même des deux côtés |
 
 Le workflow n'a que le droit de lire le dépôt et n'utilise aucun secret.
 
@@ -109,3 +110,55 @@ Captures à prendre :
 - [ ] pods et services d'Istio (`etape-2-istio.png`)
 - [ ] réponse par la gateway Istio (`etape-2-gateway.png`)
 - [ ] réponse par l'Ingress NGINX (`etape-2-ingress.png`)
+
+## Étape 3 : un second service, relié par gRPC (palier 14)
+
+`order-service` gère les commandes. Quand un client ajoute un produit, il demande au catalogue de réserver le stock.
+
+```mermaid
+sequenceDiagram
+  participant F as Front
+  participant G as Gateway Istio
+  participant O as order-service
+  participant C as catalog-service
+  F->>G: POST /api/orders/{id}/items
+  G->>O: REST
+  O->>C: gRPC ReserveStock(produit, quantité)
+  C-->>O: nom, prix, stock restant
+  O-->>F: commande à jour et total
+```
+
+| Requête | Réponse |
+|---|---|
+| `POST /api/orders` | 201, commande vide |
+| `GET /api/orders/{id}` | 200, ou 404 |
+| `POST /api/orders/{id}/items` | 200, commande avec la nouvelle ligne |
+
+### Pourquoi gRPC entre les services
+
+REST reste utilisé vers le navigateur. Entre les deux services, le contrat est écrit dans `catalog.proto` : le code du client et celui du serveur sont générés à partir du même fichier, et les messages binaires sont plus légers que du JSON.
+
+Chaque erreur gRPC est traduite en code HTTP :
+
+| Situation | gRPC | HTTP |
+|---|---|---|
+| produit inconnu | `NOT_FOUND` | 404 |
+| stock insuffisant | `FAILED_PRECONDITION` | 409 |
+| catalogue arrêté ou trop lent (5 s) | `UNAVAILABLE`, `DEADLINE_EXCEEDED` | 503 |
+
+### Points d'attention
+
+- **Stock** : la vérification et le retrait se font d'un seul bloc. Un test lance 60 réservations en parallèle pour 25 articles : 25 sont acceptées, pas une de plus.
+- **Prix** : il est copié dans la commande au moment de l'ajout. Il voyage en centimes pour éviter les erreurs d'arrondi.
+- **Panne** : catalogue arrêté, l'ajout répond 503 et la commande reste consultable. Dès que le pod revient, l'ajout fonctionne à nouveau.
+
+Limites connues à ce stade : les données sont en mémoire et disparaissent avec le pod (étape 5). Avec plusieurs pods d'un service, chacun aurait ses propres données. Si le catalogue répond après le délai de 5 s, le stock est retiré sans que la ligne soit ajoutée.
+
+### Front
+
+Le front est une application React servie par nginx, derrière la même gateway. Il affiche les produits, leur stock et la commande en cours.
+
+Captures à prendre :
+- [ ] les trois services dans Kubernetes (`etape-3-kubernetes.png`)
+- [ ] la boutique avec une commande en cours (`etape-3-boutique.png`)
+- [ ] le refus d'un produit épuisé en 409 (`etape-3-stock.png`)
