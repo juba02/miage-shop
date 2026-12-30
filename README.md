@@ -2,7 +2,7 @@
 
 Mini-boutique en microservices, projet DevOps de Miage réalisé en binôme.
 
-> État : étape 3. Le front, `catalog-service` et `order-service` tournent sur Kubernetes derrière une gateway Istio.
+> État : étape 4. La boutique complète tourne sur Kubernetes : front, catalogue, commandes et livraisons, reliés par gRPC et Redis.
 > L'avancement est suivi dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Auteurs
@@ -33,6 +33,7 @@ minikube start --driver=docker --cpus=4 --memory=8192
 kubectl apply -k k8s/base
 kubectl -n shop rollout status deployment/catalog-service
 kubectl -n shop rollout status deployment/order-service
+kubectl -n shop rollout status deployment/delivery-service
 kubectl -n shop rollout status deployment/frontend
 ```
 
@@ -58,7 +59,7 @@ kubectl apply -k k8s/istio
 kubectl -n istio-system port-forward service/istio-ingressgateway 8080:80
 ```
 
-Laisser la dernière commande ouverte et aller sur <http://localhost:8080>. Les API sont sous `/api/products` et `/api/orders`.
+Laisser la dernière commande ouverte et aller sur <http://localhost:8080>. Les API sont sous `/api/products`, `/api/orders` et `/api/deliveries`.
 
 ### Ingress NGINX
 
@@ -86,7 +87,7 @@ cd catalog-service
 .\gradlew.bat test
 ```
 
-La même commande fonctionne dans `order-service`.
+La même commande fonctionne dans `order-service` et `delivery-service`. Docker doit être lancé : leurs tests démarrent un Redis temporaire.
 
 ## Développer le front
 
