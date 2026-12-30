@@ -2,7 +2,7 @@
 
 Mini-boutique en microservices, projet DevOps de Miage réalisé en binôme.
 
-> État : étape 1. `catalog-service` est déployable sur Kubernetes, la CI reste à faire.
+> État : étape 2. `catalog-service` est déployé sur Kubernetes et accessible par une gateway Istio.
 > L'avancement est suivi dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Auteurs
@@ -32,10 +32,42 @@ Docker Desktop doit être lancé.
 minikube start --driver=docker --cpus=4 --memory=8192
 kubectl apply -k k8s/base
 kubectl -n shop rollout status deployment/catalog-service
-minikube service catalog-service -n shop --url
 ```
 
-Laisser la dernière commande ouverte, puis ajouter `/api/products` à l'adresse affichée.
+Le service n'est joignable que dans le cluster. L'accès depuis le PC passe par l'une des deux portes d'entrée ci-dessous.
+
+### Gateway Istio
+
+À faire une seule fois, pour installer Istio (`istioctl` tourne dans Docker, rien à installer sur le PC) :
+
+```powershell
+kubectl create namespace istio-system
+docker run --rm -v "${PWD}/k8s/istio:/cfg:ro" istio/istioctl:1.32.2 manifest generate -f /cfg/install.yaml | kubectl apply -f -
+kubectl -n istio-system rollout status deployment/istiod
+kubectl -n istio-system rollout status deployment/istio-ingressgateway
+```
+
+Si `kubectl apply` signale une erreur au premier passage, relancer la même commande : certains objets dépendent de types créés juste avant.
+
+Puis créer la gateway du projet et ouvrir l'accès :
+
+```powershell
+kubectl apply -k k8s/istio
+kubectl -n istio-system port-forward service/istio-ingressgateway 8080:80
+```
+
+Laisser la dernière commande ouverte et aller sur <http://localhost:8080/api/products>.
+
+### Ingress NGINX
+
+```powershell
+minikube addons enable ingress
+kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller
+kubectl apply -k k8s/ingress
+kubectl -n ingress-nginx port-forward service/ingress-nginx-controller 8081:80
+```
+
+Laisser la dernière commande ouverte et aller sur <http://localhost:8081/api/products>.
 
 ## Lancer catalog-service seul
 

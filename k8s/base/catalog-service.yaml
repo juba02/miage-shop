@@ -63,8 +63,8 @@ metadata:
   labels:
     app: catalog-service
 spec:
-  # NodePort : accès direct depuis le PC, en attendant la gateway de l'étape 2
-  type: NodePort
+  # Joignable seulement dans le cluster : l'accès extérieur passe par la gateway
+  type: ClusterIP
   selector:
     app: catalog-service
   ports:

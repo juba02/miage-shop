@@ -1,0 +1,21 @@
+# Réglages d'installation d'Istio, lus par istioctl (pas par kubectl)
+apiVersion: install.istio.io/v1alpha1
+kind: IstioOperator
+spec:
+  profile: default
+  components:
+    pilot:
+      k8s:
+        # Réduit pour tenir sur minikube (2 Gi demandés par défaut)
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+    ingressGateways:
+      - name: istio-ingressgateway
+        enabled: true
+        k8s:
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
