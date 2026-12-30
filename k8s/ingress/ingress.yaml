@@ -23,6 +23,13 @@ spec:
                 name: order-service
                 port:
                   name: http
+          - path: /api/deliveries
+            pathType: Prefix
+            backend:
+              service:
+                name: delivery-service
+                port:
+                  name: http
           - path: /
             pathType: Prefix
             backend:

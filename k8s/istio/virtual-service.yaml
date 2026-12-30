@@ -32,6 +32,17 @@ spec:
             host: order-service
             port:
               number: 8080
+    - name: deliveries
+      match:
+        - uri:
+            exact: /api/deliveries
+        - uri:
+            prefix: /api/deliveries/
+      route:
+        - destination:
+            host: delivery-service
+            port:
+              number: 8080
     # Tout le reste va au front : cette règle doit rester la dernière
     - name: frontend
       route:
