@@ -21,3 +21,21 @@ spec:
             host: catalog-service
             port:
               number: 8080
+    - name: orders
+      match:
+        - uri:
+            exact: /api/orders
+        - uri:
+            prefix: /api/orders/
+      route:
+        - destination:
+            host: order-service
+            port:
+              number: 8080
+    # Tout le reste va au front : cette règle doit rester la dernière
+    - name: frontend
+      route:
+        - destination:
+            host: frontend
+            port:
+              number: 8080
