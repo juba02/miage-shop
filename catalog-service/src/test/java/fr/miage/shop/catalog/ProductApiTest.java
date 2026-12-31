@@ -1,6 +1,9 @@
 package fr.miage.shop.catalog;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,7 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Utilise la base H2 en mémoire, comme le service lancé seul. */
-@SpringBootTest(properties = "grpc.server.port=0")
+@SpringBootTest(properties = { "grpc.server.port=0", "images.dir=build/test-images" })
 @AutoConfigureMockMvc
 class ProductApiTest {
 
@@ -45,6 +48,27 @@ class ProductApiTest {
     @Test
     void returns400ForInvalidId() throws Exception {
         mvc.perform(get("/api/products/abc")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void returnsTheImageOfAProduct() throws Exception {
+        String lastModified = mvc.perform(get("/api/products/1/image"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/svg+xml"))
+                .andExpect(header().string("Content-Security-Policy", containsString("default-src 'none'")))
+                .andExpect(content().string(containsString("<svg")))
+                .andReturn().getResponse().getHeader("Last-Modified");
+
+        // Image inchangée : le navigateur ne la télécharge pas une deuxième fois
+        mvc.perform(get("/api/products/1/image").header("If-Modified-Since", lastModified))
+                .andExpect(status().isNotModified());
+    }
+
+    @Test
+    void returns404WhenAProductHasNoImage() throws Exception {
+        mvc.perform(get("/api/products/999/image"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Pas d'image pour le produit 999"));
     }
 
     @Test

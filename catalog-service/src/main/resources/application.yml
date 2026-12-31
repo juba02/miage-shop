@@ -38,3 +38,7 @@ management:
 grpc:
   server:
     port: 9090
+
+images:
+  # Volume dans Kubernetes, dossier temporaire quand le service est lancé seul
+  dir: ${IMAGES_DIR:${java.io.tmpdir}/miageshop-images}
