@@ -289,5 +289,6 @@ Les commandes payées sont identiques avant et après la suppression de tous les
 
 ![Commandes conservées après suppression des pods](captures/etape-5-persistance.png)
 
-Capture à prendre :
-- [ ] la boutique avec les images des produits (`etape-5-images.png`)
+La boutique avec les images lues sur le volume :
+
+![Boutique avec les images des produits](captures/etape-5-images.png)
