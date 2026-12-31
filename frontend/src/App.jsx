@@ -69,6 +69,8 @@ export default function App() {
           <ul className="products">
             {products?.map((product) => (
               <li key={product.id}>
+                {/* alt vide : le nom du produit est écrit juste en dessous */}
+                <img src={`/api/products/${product.id}/image`} alt="" width="400" height="300" />
                 <h3>{product.name}</h3>
                 <p>{product.description}</p>
                 <p className="price">{euros.format(product.price)}</p>
