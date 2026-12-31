@@ -1,3 +1,15 @@
+# Images des produits. ReadWriteOnce : un seul nœud à la fois, ce qui suffit sur minikube
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: product-images
+  namespace: shop
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 64Mi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,28 +29,46 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
+        # Le volume doit être accessible en écriture à l'utilisateur 10001
+        fsGroup: 10001
       containers:
         - name: catalog-service
-          image: juba02/catalog-service:2
+          image: juba02/catalog-service:4
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
             - name: grpc
               containerPort: 9090
-          # Laisse jusqu'à 60 s à Java pour démarrer avant les deux autres sondes
+          env:
+            - name: DB_URL
+              value: jdbc:postgresql://postgres:5432/catalog
+            - name: DB_USER
+              value: catalog
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-passwords
+                  key: catalog
+            - name: IMAGES_DIR
+              value: /data/images
+          volumeMounts:
+            - name: images
+              mountPath: /data/images
+          # Laisse jusqu'à 2 min à Java et à la base pour démarrer avant les deux autres sondes
           startupProbe:
             httpGet:
               path: /actuator/health/liveness
               port: http
             periodSeconds: 2
-            failureThreshold: 30
+            failureThreshold: 60
           # Échec : le pod ne reçoit plus de trafic
           readinessProbe:
             httpGet:
               path: /actuator/health/readiness
               port: http
             periodSeconds: 5
+            timeoutSeconds: 4
           # Échec répété : le conteneur est redémarré
           livenessProbe:
             httpGet:
@@ -56,6 +86,10 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+      volumes:
+        - name: images
+          persistentVolumeClaim:
+            claimName: product-images
 ---
 apiVersion: v1
 kind: Service

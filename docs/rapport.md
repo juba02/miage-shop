@@ -69,8 +69,9 @@ L'API répond dans le navigateur en passant par le Service :
 
 Le workflow n'a que le droit de lire le dépôt et n'utilise aucun secret.
 
-Capture à prendre :
-- [ ] CI verte sur GitHub (`etape-1-ci.png`)
+Première exécution réussie sur `main`, à la fin de l'étape 1 :
+
+![Exécution de la CI réussie sur main](captures/etape-1-ci.png)
 
 ## Étape 2 : une porte d'entrée unique (palier 12)
 
@@ -106,10 +107,15 @@ Résultats obtenus sur minikube, identiques par les deux portes :
 | `/actuator/health` | 404, les sondes ne sont pas exposées |
 | `/api/products` sans aucun pod | 503, puis 200 quand le pod est revenu |
 
-Captures à prendre :
-- [ ] pods et services d'Istio (`etape-2-istio.png`)
-- [ ] réponse par la gateway Istio (`etape-2-gateway.png`)
-- [ ] réponse par l'Ingress NGINX (`etape-2-ingress.png`)
+Istio en fonctionnement. L'adresse externe reste `<pending>` : minikube n'a pas de répartiteur de charge, l'accès passe par `port-forward`.
+
+![Pods et services d'Istio](captures/etape-2-istio.png)
+
+La même requête par la gateway Istio (port 8080), puis par l'Ingress NGINX (port 8081) :
+
+![Produits obtenus par la gateway Istio](captures/etape-2-gateway.png)
+
+![Produits obtenus par l'Ingress NGINX](captures/etape-2-ingress.png)
 
 ## Étape 3 : un second service, relié par gRPC (palier 14)
 
@@ -158,10 +164,13 @@ Limites connues à ce stade : les données sont en mémoire et disparaissent ave
 
 Le front est une application React servie par nginx, derrière la même gateway. Il affiche les produits, leur stock et la commande en cours.
 
-Captures à prendre :
-- [ ] les trois services dans Kubernetes (`etape-3-kubernetes.png`)
-- [ ] la boutique avec une commande en cours (`etape-3-boutique.png`)
-- [ ] le refus d'un produit épuisé en 409 (`etape-3-stock.png`)
+La boutique avec une commande en cours. Le bouton du produit épuisé est désactivé :
+
+![Boutique avec une commande en cours](captures/etape-3-boutique.png)
+
+Le stock est aussi contrôlé côté serveur. Un appel direct à l'API pour un produit épuisé est refusé en 409 :
+
+![Refus d'un produit épuisé](captures/etape-3-stock.png)
 
 ## Étape 4 : des événements entre services (palier 15)
 
@@ -204,7 +213,82 @@ Le résultat est visible sur `GET /api/deliveries/{orderId}`. Le paiement est si
 
 Limites connues à ce stade : la file interne, les livraisons et Redis sont en mémoire (étape 5). Avec `LPOP`, un événement est perdu si `delivery-service` s'arrête brutalement pendant son traitement.
 
-Captures à prendre :
-- [ ] les pods, dont Redis et `delivery-service` (`etape-4-kubernetes.png`)
-- [ ] une commande payée dans la boutique (`etape-4-paiement.png`)
-- [ ] les événements en attente dans Redis (`etape-4-redis.png`)
+### En images
+
+Une commande payée, reçue par la livraison (adresse fictive) :
+
+![Commande payée et colis en préparation](captures/etape-4-paiement.png)
+
+`delivery-service` arrêté, les quatre événements d'une commande attendent dans Redis, dans l'ordre :
+
+![Événements en attente dans Redis](captures/etape-4-redis.png)
+
+## Étape 5 : des données conservées (palier 16)
+
+Les données quittent la mémoire des pods pour une base PostgreSQL, dont les fichiers sont sur un volume.
+
+```mermaid
+flowchart LR
+  C[catalog-service] --> P[(PostgreSQL)]
+  O[order-service] --> P
+  D[delivery-service] --> P
+  P --> V1[PVC postgres-data]
+  R[(Redis)] --> V2[PVC redis-data]
+  C --> V3[PVC product-images]
+  V1 --> PV1[PersistentVolume]
+  V2 --> PV2[PersistentVolume]
+  V3 --> PV3[PersistentVolume]
+```
+
+- **PersistentVolumeClaim** : le pod demande de la place. minikube crée le PersistentVolume correspondant. Le volume survit au pod.
+- **Une base par service** : chaque service a sa base, son utilisateur et son mot de passe. Un essai de connexion du catalogue à la base des commandes est refusé.
+- **Mots de passe** : tirés au hasard par `scripts/create-db-secret.ps1` et gardés dans un Secret Kubernetes, jamais dans le dépôt.
+- **Tables** : créées et versionnées par Flyway au démarrage du service.
+- **H2 ou PostgreSQL** : lancé seul, un service utilise une base H2 en mémoire. Dans Kubernetes, la variable `DB_URL` lui indique PostgreSQL. Le code est le même.
+
+### Images des produits
+
+Les images sont des fichiers sur le volume `product-images`, monté dans `catalog-service` sous `/data/images`. Le service les renvoie sur `/api/products/{id}/image`.
+
+Au démarrage, il copie dans le volume les images qui manquent, sans jamais remplacer celles qui y sont déjà. On peut donc changer une image sans reconstruire l'image Docker : le changement reste après un redémarrage.
+
+Le volume est en `ReadWriteOnce` : il s'attache à un seul nœud. Cela suffit sur minikube, même avec deux pods. Sur un cluster à plusieurs nœuds, il faudrait un volume partagé ou un stockage d'objets.
+
+### Ce que la base corrige
+
+| Limite des étapes 3 et 4 | Solution |
+|---|---|
+| données perdues avec le pod | PostgreSQL sur un volume |
+| un seul pod possible par service | stock vérifié et retiré dans une seule requête SQL, commande verrouillée pendant sa modification |
+| événements en attente perdus avec le pod | enregistrés dans la même transaction que la commande, table `outbox` |
+| événement perdu si la livraison s'arrête en plein traitement | déplacé dans `events:orders:processing`, puis supprimé une fois enregistré |
+
+### Tests sur minikube
+
+| Test | Résultat |
+|---|---|
+| suppression de tous les pods après une commande | stock, commande et livraison identiques au retour |
+| 2 pods par service, 40 ajouts en parallèle pour 23 articles | 23 acceptés, 17 refusés, stock à 0 |
+| image modifiée sur le volume, puis pod du catalogue supprimé | le nouveau pod renvoie l'image modifiée |
+| 2 pods du catalogue | les deux lisent les mêmes images |
+| PostgreSQL arrêté | réponse 503, les services sont retirés du trafic sans redémarrer, puis reprennent seuls |
+
+Limites connues : PostgreSQL et Redis n'ont qu'un seul pod. Si le catalogue répond après le délai de 5 s, le stock est retiré sans que la ligne soit ajoutée.
+
+### En images
+
+Tous les services de la boutique, avec PostgreSQL et Redis :
+
+![Deployments, pods et Services du namespace shop](captures/etape-5-kubernetes.png)
+
+Les volumes de PostgreSQL et de Redis (capture prise avant l'ajout du volume des images) :
+
+![PersistentVolumeClaims et PersistentVolumes](captures/etape-5-volumes.png)
+
+Les commandes payées sont identiques avant et après la suppression de tous les pods :
+
+![Commandes conservées après suppression des pods](captures/etape-5-persistance.png)
+
+La boutique avec les images lues sur le volume :
+
+![Boutique avec les images des produits](captures/etape-5-images.png)

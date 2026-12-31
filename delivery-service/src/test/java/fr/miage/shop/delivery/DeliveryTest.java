@@ -15,16 +15,21 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-/** Envoie des événements dans un vrai Redis et vérifie la livraison obtenue. */
+/** Envoie des événements dans un vrai Redis et vérifie la livraison enregistrée dans PostgreSQL. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
 class DeliveryTest {
 
     private static final String KEY = "events:orders";
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine");
 
     @Container
     @ServiceConnection(name = "redis")
@@ -76,11 +81,22 @@ class DeliveryTest {
         UUID order = UUID.randomUUID();
         redis.opsForList().rightPush(KEY, "pas du json");
         send(order, "TypeInconnu", "");
+        redis.opsForList().rightPush(KEY, "{\"type\": \"OrderPaid\", \"payload\": {\"orderId\": \"" + order + "\"}}");
         send(order, "OrderPaid", "");
 
         waitUntil(() -> hasStatus(order, Delivery.Status.PREPARING));
 
-        assertThat(redis.opsForList().size(KEY + ":rejected")).isEqualTo(2);
+        assertThat(redis.opsForList().size(KEY + ":rejected")).isEqualTo(3);
+        waitUntil(() -> redis.opsForList().size(KEY + ":processing") == 0);
+    }
+
+    @Test
+    void resumesAnEventInterruptedByACrash() {
+        UUID order = UUID.randomUUID();
+        // Événement pris dans la liste par un pod arrêté avant la fin du traitement
+        redis.opsForList().rightPush(KEY + ":processing", event(UUID.randomUUID(), order, "OrderPaid", ""));
+
+        waitUntil(() -> hasStatus(order, Delivery.Status.PREPARING));
     }
 
     @Test

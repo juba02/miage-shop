@@ -25,6 +25,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -39,7 +40,7 @@ import io.grpc.Server;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 
-/** Teste l'API avec un faux catalogue qui répond en vrai gRPC et un vrai Redis dans Docker. */
+/** Teste l'API avec un faux catalogue qui répond en vrai gRPC et de vrais PostgreSQL et Redis dans Docker. */
 @SpringBootTest
 @Testcontainers
 @AutoConfigureMockMvc
@@ -51,6 +52,10 @@ class OrderApiTest {
     private static final long CATALOG_DOWN = 6;
 
     private static final Server CATALOG = startFakeCatalog();
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine");
 
     @Container
     @ServiceConnection(name = "redis")

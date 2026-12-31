@@ -19,7 +19,7 @@ spec:
         runAsNonRoot: true
       containers:
         - name: frontend
-          image: juba02/frontend:2
+          image: juba02/frontend:3
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

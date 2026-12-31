@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#dcebe4"/>
+  <path d="M150 78 L98 104 L62 214 L100 228 L122 170 V262 H278 V170 L300 228 L338 214 L302 104 L250 78 Z" fill="#0b6e4f"/>
+  <path d="M122 170 V148 M278 170 V148" stroke="#07503a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M150 78 C150 34 250 34 250 78 C242 112 214 122 200 128 C186 122 158 112 150 78 Z" fill="#095a41"/>
+  <path d="M166 76 C168 50 232 50 234 76 C228 98 210 106 200 111 C190 106 172 98 166 76 Z" fill="#07382a"/>
+  <path d="M188 112 V152 M212 112 V146" stroke="#f4f7f5" stroke-width="4" stroke-linecap="round"/>
+  <path d="M156 236 L168 200 H232 L244 236 Z" fill="#095a41"/>
+  <path d="M122 250 H278" stroke="#07503a" stroke-width="3"/>
+  <text x="200" y="183" text-anchor="middle" font-family="system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="3" fill="#f4f7f5">MIAGE</text>
+</svg>

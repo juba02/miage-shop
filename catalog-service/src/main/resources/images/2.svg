@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#e3e9ee"/>
+  <ellipse cx="200" cy="270" rx="66" ry="8" fill="#c7d1d9"/>
+  <path d="M182 34 C182 14 218 14 218 34" fill="none" stroke="#16302b" stroke-width="7"/>
+  <rect x="168" y="32" width="64" height="34" rx="7" fill="#16302b"/>
+  <path d="M176 66 H224 V80 C224 92 248 94 248 116 V252 C248 263 240 270 230 270 H170 C160 270 152 263 152 252 V116 C152 94 176 92 176 80 Z" fill="#9fb0bb"/>
+  <path d="M176 66 H190 V82 C190 96 172 98 172 118 V270 H170 C160 270 152 263 152 252 V116 C152 94 176 92 176 80 Z" fill="#c9d5dc"/>
+  <rect x="152" y="158" width="96" height="58" fill="#0b6e4f"/>
+  <text x="200" y="194" text-anchor="middle" font-family="system-ui, sans-serif" font-size="19" font-weight="700" letter-spacing="2" fill="#f4f7f5">MIAGE</text>
+</svg>

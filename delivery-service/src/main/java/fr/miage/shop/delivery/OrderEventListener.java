@@ -6,7 +6,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
-import org.springframework.dao.DataAccessException;
+import org.springframework.core.NestedRuntimeException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.redis.core.ListOperations.MoveFrom;
+import org.springframework.data.redis.core.ListOperations.MoveTo;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +27,7 @@ public class OrderEventListener implements SmartLifecycle {
     private final ObjectMapper json;
     private final DeliveryRepository repository;
     private final String key;
+    private final String processing;
     private volatile boolean running;
     private Thread thread;
 
@@ -33,29 +37,42 @@ public class OrderEventListener implements SmartLifecycle {
         this.json = json;
         this.repository = repository;
         this.key = key;
+        this.processing = key + ":processing";
     }
 
     private void listen() {
         while (running) {
             try {
-                // LPOP bloquant : attend jusqu'à 2 s qu'un événement arrive
-                String event = redis.opsForList().leftPop(key, WAIT);
+                String event = next();
                 if (event != null) {
                     handle(event);
+                    redis.opsForList().remove(processing, 1, event);
                 }
-            } catch (DataAccessException e) {
+            } catch (NestedRuntimeException e) {
+                // L'événement reste dans la liste "processing" et sera repris
                 if (running) {
-                    log.warn("Redis injoignable, nouvel essai dans 1 s");
+                    log.warn("Redis ou PostgreSQL injoignable, nouvel essai dans 1 s");
                     pause();
                 }
             }
         }
     }
 
+    /**
+     * Reprend d'abord un événement interrompu. Sinon, attend jusqu'à 2 s le suivant et le déplace
+     * dans "processing" : il n'est jamais seulement dans la mémoire du pod.
+     */
+    private String next() {
+        String interrupted = redis.opsForList().index(processing, 0);
+        return interrupted != null ? interrupted
+                : redis.opsForList().move(MoveFrom.fromHead(key), MoveTo.toTail(processing), WAIT);
+    }
+
     private void handle(String event) {
         try {
             repository.apply(json.readValue(event, OrderEvent.class));
-        } catch (JsonProcessingException | RuntimeException e) {
+        } catch (JsonProcessingException | IllegalArgumentException | NullPointerException
+                | DataIntegrityViolationException e) {
             // Mis de côté pour être examiné, sans bloquer les événements suivants
             log.error("Événement illisible, déplacé dans {}:rejected", key, e);
             redis.opsForList().rightPush(key + ":rejected", event);
