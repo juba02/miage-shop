@@ -63,7 +63,7 @@ L'API répond dans le navigateur en passant par le Service :
 
 | Tâche | Ce qu'elle vérifie |
 |---|---|
-| `catalog-service`, `order-service` | le code compile, les tests passent, l'image Docker se construit |
+| `catalog-service`, `order-service`, `delivery-service` | le code compile, les tests passent, l'image Docker se construit |
 | `frontend` | le front compile et son image se construit |
 | `manifests` | les fichiers Kubernetes s'assemblent, le contrat gRPC est le même des deux côtés |
 
@@ -162,3 +162,49 @@ Captures à prendre :
 - [ ] les trois services dans Kubernetes (`etape-3-kubernetes.png`)
 - [ ] la boutique avec une commande en cours (`etape-3-boutique.png`)
 - [ ] le refus d'un produit épuisé en 409 (`etape-3-stock.png`)
+
+## Étape 4 : des événements entre services (palier 15)
+
+La livraison n'est pas appelée directement. `order-service` dépose des événements dans une liste Redis, `delivery-service` les lit à son rythme.
+
+```mermaid
+flowchart LR
+  O[order-service] --> E[File interne]
+  E -->|RPUSH| R[(Redis<br/>events:orders)]
+  R -->|LPOP bloquant| D[delivery-service]
+```
+
+| Action du client | Événement | Effet dans la livraison |
+|---|---|---|
+| commande créée | `OrderCreated` | livraison en attente de paiement |
+| produit ajouté | `ProductAdded` | contenu du colis |
+| `PUT /api/orders/{id}/address` | `DeliveryAddressSet` | adresse |
+| `POST /api/orders/{id}/payment` | `OrderPaid` | colis à préparer |
+
+Le résultat est visible sur `GET /api/deliveries/{orderId}`. Le paiement est simulé : aucune donnée bancaire n'est demandée.
+
+### gRPC ou événements ?
+
+| | gRPC (commande → catalogue) | Événements (commande → livraison) |
+|---|---|---|
+| Réponse attendue | oui, tout de suite | non |
+| Si l'autre service est arrêté | l'ajout est refusé (503) | le client ne voit rien, le traitement est repris plus tard |
+| Raison du choix | il faut savoir s'il reste du stock | la livraison peut attendre |
+
+### Pannes testées sur minikube
+
+| Panne | Résultat |
+|---|---|
+| Redis arrêté | la commande est payée normalement ; ses 4 événements partent au retour de Redis |
+| `delivery-service` arrêté | les 4 événements attendent dans Redis et sont traités au redémarrage |
+
+- **Ordre** : un événement ne quitte la file interne qu'une fois accepté par Redis, donc l'ordre est conservé.
+- **Doublons** : chaque événement a un identifiant. Reçu deux fois, il n'est compté qu'une fois.
+- **Événement illisible** : il est mis de côté dans `events:orders:rejected` et n'arrête pas les suivants.
+
+Limites connues à ce stade : la file interne, les livraisons et Redis sont en mémoire (étape 5). Avec `LPOP`, un événement est perdu si `delivery-service` s'arrête brutalement pendant son traitement.
+
+Captures à prendre :
+- [ ] les pods, dont Redis et `delivery-service` (`etape-4-kubernetes.png`)
+- [ ] une commande payée dans la boutique (`etape-4-paiement.png`)
+- [ ] les événements en attente dans Redis (`etape-4-redis.png`)

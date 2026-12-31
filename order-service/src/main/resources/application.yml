@@ -4,6 +4,12 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  data:
+    redis:
+      # redis:6379 dans Kubernetes
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 5s
 
 server:
   port: 8080
@@ -25,3 +31,6 @@ catalog:
     # catalog-service:9090 dans Kubernetes
     target: ${CATALOG_GRPC_TARGET:localhost:9090}
     timeout: 5s
+
+events:
+  key: events:orders

@@ -4,4 +4,6 @@ resources:
   - namespace.yaml
   - catalog-service.yaml
   - order-service.yaml
+  - delivery-service.yaml
+  - redis.yaml
   - frontend.yaml

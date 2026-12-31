@@ -70,6 +70,22 @@ aside { padding: 1.25rem; background: var(--card); border: 1px solid var(--line)
 .lines li, .total { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; }
 .total { margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--line); font-weight: 650; }
 
+form { margin-top: 1rem; }
+label { display: block; margin-bottom: 0.35rem; font-weight: 600; }
+textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #8ba39b;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+}
+textarea:focus-visible { outline: 3px solid #e0a526; outline-offset: 1px; }
+aside button { width: 100%; }
+.hint { margin-top: 0.5rem; color: var(--muted); font-size: 0.9rem; }
+.delivery { margin-top: 1rem; padding: 0.75rem; border-radius: 6px; background: #e4f1eb; overflow-wrap: anywhere; }
+
 @media (max-width: 760px) {
   main { grid-template-columns: minmax(0, 1fr); }
 }
