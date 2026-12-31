@@ -14,5 +14,6 @@ WORKDIR /app
 RUN useradd --system --uid 10001 --no-create-home app
 COPY --from=build /app/build/libs/*.jar app.jar
 USER 10001
-EXPOSE 8080
+# REST puis gRPC
+EXPOSE 8080 9090
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -19,11 +19,13 @@ spec:
         runAsNonRoot: true
       containers:
         - name: catalog-service
-          image: juba02/catalog-service:1
+          image: juba02/catalog-service:2
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
+            - name: grpc
+              containerPort: 9090
           # Laisse jusqu'à 60 s à Java pour démarrer avant les deux autres sondes
           startupProbe:
             httpGet:
@@ -71,3 +73,6 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+    - name: grpc
+      port: 9090
+      targetPort: grpc

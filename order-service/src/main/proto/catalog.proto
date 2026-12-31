@@ -1,0 +1,26 @@
+// Contrat gRPC entre order-service (client) et catalog-service (serveur).
+// Ce fichier existe à l'identique dans les deux services : la CI le vérifie.
+syntax = "proto3";
+
+package shop.catalog.v1;
+
+option java_multiple_files = true;
+option java_package = "fr.miage.shop.catalog.grpc";
+
+service CatalogStock {
+  // Retire la quantité du stock et renvoie le prix à facturer.
+  // NOT_FOUND : produit inconnu. FAILED_PRECONDITION : stock insuffisant.
+  rpc ReserveStock(ReserveStockRequest) returns (ReserveStockReply);
+}
+
+message ReserveStockRequest {
+  int64 product_id = 1;
+  int32 quantity = 2;
+}
+
+message ReserveStockReply {
+  string product_name = 1;
+  // En centimes, pour éviter les arrondis
+  int64 unit_price_cents = 2;
+  int32 remaining_stock = 3;
+}
