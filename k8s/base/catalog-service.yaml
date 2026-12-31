@@ -1,3 +1,15 @@
+# Images des produits. ReadWriteOnce : un seul nœud à la fois, ce qui suffit sur minikube
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: product-images
+  namespace: shop
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 64Mi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,9 +29,11 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
+        # Le volume doit être accessible en écriture à l'utilisateur 10001
+        fsGroup: 10001
       containers:
         - name: catalog-service
-          image: juba02/catalog-service:3
+          image: juba02/catalog-service:4
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -36,6 +50,11 @@ spec:
                 secretKeyRef:
                   name: postgres-passwords
                   key: catalog
+            - name: IMAGES_DIR
+              value: /data/images
+          volumeMounts:
+            - name: images
+              mountPath: /data/images
           # Laisse jusqu'à 2 min à Java et à la base pour démarrer avant les deux autres sondes
           startupProbe:
             httpGet:
@@ -67,6 +86,10 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+      volumes:
+        - name: images
+          persistentVolumeClaim:
+            claimName: product-images
 ---
 apiVersion: v1
 kind: Service
