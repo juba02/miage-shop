@@ -234,8 +234,10 @@ flowchart LR
   D[delivery-service] --> P
   P --> V1[PVC postgres-data]
   R[(Redis)] --> V2[PVC redis-data]
+  C --> V3[PVC product-images]
   V1 --> PV1[PersistentVolume]
   V2 --> PV2[PersistentVolume]
+  V3 --> PV3[PersistentVolume]
 ```
 
 - **PersistentVolumeClaim** : le pod demande de la place. minikube crée le PersistentVolume correspondant. Le volume survit au pod.
@@ -243,6 +245,14 @@ flowchart LR
 - **Mots de passe** : tirés au hasard par `scripts/create-db-secret.ps1` et gardés dans un Secret Kubernetes, jamais dans le dépôt.
 - **Tables** : créées et versionnées par Flyway au démarrage du service.
 - **H2 ou PostgreSQL** : lancé seul, un service utilise une base H2 en mémoire. Dans Kubernetes, la variable `DB_URL` lui indique PostgreSQL. Le code est le même.
+
+### Images des produits
+
+Les images sont des fichiers sur le volume `product-images`, monté dans `catalog-service` sous `/data/images`. Le service les renvoie sur `/api/products/{id}/image`.
+
+Au démarrage, il copie dans le volume les images qui manquent, sans jamais remplacer celles qui y sont déjà. On peut donc changer une image sans reconstruire l'image Docker : le changement reste après un redémarrage.
+
+Le volume est en `ReadWriteOnce` : il s'attache à un seul nœud. Cela suffit sur minikube, même avec deux pods. Sur un cluster à plusieurs nœuds, il faudrait un volume partagé ou un stockage d'objets.
 
 ### Ce que la base corrige
 
@@ -259,11 +269,11 @@ flowchart LR
 |---|---|
 | suppression de tous les pods après une commande | stock, commande et livraison identiques au retour |
 | 2 pods par service, 40 ajouts en parallèle pour 23 articles | 23 acceptés, 17 refusés, stock à 0 |
+| image modifiée sur le volume, puis pod du catalogue supprimé | le nouveau pod renvoie l'image modifiée |
+| 2 pods du catalogue | les deux lisent les mêmes images |
 | PostgreSQL arrêté | réponse 503, les services sont retirés du trafic sans redémarrer, puis reprennent seuls |
 
 Limites connues : PostgreSQL et Redis n'ont qu'un seul pod. Si le catalogue répond après le délai de 5 s, le stock est retiré sans que la ligne soit ajoutée.
-
-Reste à faire : images des produits sur un volume.
 
 ### En images
 
@@ -271,10 +281,13 @@ Tous les services de la boutique, avec PostgreSQL et Redis :
 
 ![Deployments, pods et Services du namespace shop](captures/etape-5-kubernetes.png)
 
-Les deux demandes de volume et les volumes créés par minikube :
+Les volumes de PostgreSQL et de Redis (capture prise avant l'ajout du volume des images) :
 
 ![PersistentVolumeClaims et PersistentVolumes](captures/etape-5-volumes.png)
 
 Les commandes payées sont identiques avant et après la suppression de tous les pods :
 
 ![Commandes conservées après suppression des pods](captures/etape-5-persistance.png)
+
+Capture à prendre :
+- [ ] la boutique avec les images des produits (`etape-5-images.png`)

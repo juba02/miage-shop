@@ -2,7 +2,7 @@
 
 Mini-boutique en microservices, projet DevOps de Miage réalisé en binôme.
 
-> État : étape 5. La boutique complète tourne sur Kubernetes et ses données sont conservées dans PostgreSQL. Restent les images des produits et la sécurité.
+> État : étape 5. La boutique complète tourne sur Kubernetes et ses données sont conservées sur des volumes. Reste la sécurité.
 > L'avancement est suivi dans [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Auteurs
@@ -79,7 +79,7 @@ Laisser la dernière commande ouverte et aller sur <http://localhost:8081>.
 ## Lancer catalog-service seul
 
 ```powershell
-docker run --rm -p 8080:8080 juba02/catalog-service:3
+docker run --rm -p 8080:8080 juba02/catalog-service:4
 ```
 
 Puis ouvrir <http://localhost:8080/api/products>. Sans PostgreSQL, le service utilise une base H2 en mémoire.
