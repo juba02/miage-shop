@@ -69,8 +69,9 @@ L'API répond dans le navigateur en passant par le Service :
 
 Le workflow n'a que le droit de lire le dépôt et n'utilise aucun secret.
 
-Capture à prendre :
-- [ ] CI verte sur GitHub (`etape-1-ci.png`)
+Première exécution réussie sur `main`, à la fin de l'étape 1 :
+
+![Exécution de la CI réussie sur main](captures/etape-1-ci.png)
 
 ## Étape 2 : une porte d'entrée unique (palier 12)
 
